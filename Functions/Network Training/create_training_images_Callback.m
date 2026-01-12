@@ -26,7 +26,7 @@ StretchRange = [0.75, 1.25];
 h = waitbar(0,'Initializing');
 
 for k = 1:length(trainingdata)
-    TTable = table({},{},'VariableNames',{'imageFilename','USV'});
+    TTable = table({},{},{},'VariableNames',{'imageFilename','USV','Accept'});
     
     % Load the detection and audio files
     audioReader = squeakData();
@@ -38,7 +38,7 @@ for k = 1:length(trainingdata)
     mkdir(fname);
     
     % Remove Rejects
-    Calls = Calls(Calls.Accept == 1, :);
+    %Calls = Calls(Calls.Accept == 1, :);
     
     % Find max call frequency for cutoff
     % freqCutoff = max(sum(Calls.Box(:,[2,4]), 2));
@@ -81,7 +81,7 @@ for k = 1:length(trainingdata)
         % Subtract the start of the bout from the box times
         BoutCalls.Box(:,1) = BoutCalls.Box(:,1) - StartTime;
         
-        try
+        % try
         for replicatenumber = 1:repeats
             IMname = sprintf('%g_%g.png', bin, replicatenumber);
             [~,box] = CreateTrainingData(...
@@ -94,11 +94,16 @@ for k = 1:length(trainingdata)
                 AmplitudeRange,...
                 replicatenumber,...
                 StretchRange);
-            TTable = [TTable;{fullfile('Training','Images',filename,IMname), box}];
+            t=struct();
+            t.imageFilename = fullfile('Training','Images',filename,IMname);
+            t.USV = box;
+            t.Accept = BoutCalls.Accept;
+            t = struct2table(t, "AsArray",true);
+            TTable = cat(1,TTable,t);
         end
-        catch
-            disp("Image/Box is Bad... You Should Feel Bad");
-        end
+        % catch
+            % disp("Image/Box is Bad... You Should Feel Bad");
+        % end
         waitbar(bin/length(unique(bins)), h, sprintf('Processing File %g of %g', k, length(trainingdata)));        
         
     end
@@ -148,7 +153,7 @@ x2 = axes2pix(length(ti), ti, Calls.Box(:,3));
 y1 = axes2pix(length(fr), fr./1000, Calls.Box(:,2));
 y2 = axes2pix(length(fr), fr./1000, Calls.Box(:,4));
 box = ceil([x1, length(fr)-y1-y2, x2, y2]);
-box = box(Calls.Accept == 1, :);
+% box = box(Calls.Accept == 1, :);
 
 % resize images for 300x300 YOLO Network (Could be bigger but works nice)
 targetSize = [413 413];
